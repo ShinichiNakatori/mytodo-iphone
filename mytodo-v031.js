@@ -101,8 +101,21 @@ function setupMobileDetail(){
 }
 setupMobileDetail();
 function nextOrder(listId){return 100+Math.max(0,...db.tasks.filter(t=>t.listId===listId).map(t=>Number(t.order)||0))}
+// 新規ToDoは所属リストの先頭へ。既存の表示順（負数を含む）より小さい値を割り当てる。
+function firstOrder(listId){return Math.min(0,...db.tasks.filter(t=>t.listId===listId).map(t=>Number(t.order)||0))-100}
 $('#addList').onclick=()=>{const v=$('#listName').value.trim();if(!v)return;const i=id();db.lists.push({id:i,name:v});db.selectedList=i;$('#listName').value='';display()};$('#listName').addEventListener('keydown',e=>{if(e.key==='Enter')$('#addList').click()});
-$('#addTask').onclick=()=>{const title=$('#taskName').value.trim();if(!title)return;if(!db.lists.length){alert('最初にリストを追加してください');return}const listId=db.selectedList==='all'?db.lists[0].id:db.selectedList;const t={id:id(),title,listId,done:false,order:nextOrder(listId),notes:[],history:[],priority:'normal',color:COLORS[0],dueAt:'',remindAt:'',remindedAt:''};db.tasks.push(t);db.orderAll.push(t.id);db.selectedTask=t.id;$('#taskName').value='';display()};$('#taskName').addEventListener('keydown',e=>{if(e.key==='Enter')$('#addTask').click()});$('#showDone').onchange=renderTasks;$('#search').oninput=renderTasks;$('#priorityFilter').onchange=renderTasks;$('#sortMode').onchange=()=>{$('#sortHelp').textContent=$('#sortMode').value==='manual'?'≡ をドラッグして並べ替え（スマホも対応）':'自動並べ替え中。ドラッグするには「自由な並び順」に戻してください。';renderTasks()};
+$('#addTask').onclick=()=>{const title=$('#taskName').value.trim();if(!title)return;if(!db.lists.length){alert('最初にリストを追加してください');return}const listId=db.selectedList==='all'?db.lists[0].id:db.selectedList;const t={id:id(),title,listId,done:false,order:firstOrder(listId),notes:[],history:[],priority:'normal',color:COLORS[0],dueAt:'',remindAt:'',remindedAt:''};db.tasks.push(t);db.orderAll.unshift(t.id);db.selectedTask=t.id;$('#taskName').value='';
+  // 新規追加後は必ず自由順・フィルター解除で先頭に表示する
+  $('#sortMode').value='manual';$('#priorityFilter').value='all';$('#search').value='';
+  document.body.classList.remove('mobile-detail-open');
+  display();
+  // PC版の中央ペインなど、現在のスクロール位置を先頭へ戻す
+  const taskPanel=$('#tasks').closest('.panel');
+  if(taskPanel)taskPanel.scrollTop=0;
+  $('#tasks').scrollTop=0;
+  const newRow=[...$('#tasks').children].find(row=>row.dataset.id===t.id);
+  if(newRow) newRow.scrollIntoView({block:'start',behavior:'instant'});
+  window.scrollTo(0,0)};$('#taskName').addEventListener('keydown',e=>{if(e.key==='Enter')$('#addTask').click()});$('#showDone').onchange=renderTasks;$('#search').oninput=renderTasks;$('#priorityFilter').onchange=renderTasks;$('#sortMode').onchange=()=>{$('#sortHelp').textContent=$('#sortMode').value==='manual'?'≡ をドラッグして並べ替え（スマホも対応）':'自動並べ替え中。ドラッグするには「自由な並び順」に戻してください。';renderTasks()};
 $('#exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({...db,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='MyToDo_backup_'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 $('#importBtn').onclick=()=>$('#importFile').click();$('#importFile').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>MAX_BYTES)throw Error('2MBを超えるファイルは読み込めません');const parsed=validateData(JSON.parse(await file.text()),true);if(confirm('現在のデータをバックアップの内容で置き換えますか？')){snapshot('復元前の端末データ',db);db=parsed;sync.ready=false;sync.base=null;sync.conflict=false;sync.pending=false;display();if(sync.token)info("復元したローカルデータがあります。同期を再開するには「クラウドへ保存」か「クラウドから読み込み」を選択してください。")}}catch(e){alert('復元できませんでした: '+e.message)}e.target.value=''};
 // リマインドはアプリを開いているときのみ画面内通知。ブラウザを閉じている間は次回起動時に通知。
