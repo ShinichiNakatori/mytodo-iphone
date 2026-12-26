@@ -104,7 +104,7 @@ function nextOrder(listId){return 100+Math.max(0,...db.tasks.filter(t=>t.listId=
 // 新規ToDoは所属リストの先頭へ。既存の表示順（負数を含む）より小さい値を割り当てる。
 function firstOrder(listId){return Math.min(0,...db.tasks.filter(t=>t.listId===listId).map(t=>Number(t.order)||0))-100}
 $('#addList').onclick=()=>{const v=$('#listName').value.trim();if(!v)return;const i=id();db.lists.push({id:i,name:v});db.selectedList=i;$('#listName').value='';display()};$('#listName').addEventListener('keydown',e=>{if(e.key==='Enter')$('#addList').click()});
-$('#addTask').onclick=()=>{const title=$('#taskName').value.trim();if(!title)return;if(!db.lists.length){alert('最初にリストを追加してください');return}const listId=db.selectedList==='all'?db.lists[0].id:db.selectedList;const t={id:id(),title,listId,done:false,order:firstOrder(listId),notes:[],history:[],priority:'normal',color:COLORS[0],dueAt:'',remindAt:'',remindedAt:''};db.tasks.push(t);db.orderAll.unshift(t.id);db.selectedTask=t.id;$('#taskName').value='';
+$('#addTask').onclick=()=>{const title=$('#taskName').value.trim();if(!title)return;if(!db.lists.length){alert('最初にリストを追加してください');return}const listId=db.selectedList==='all'?db.lists[0].id:db.selectedList;const now=new Date();const dueAt=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0')+'T17:00';const t={id:id(),title,listId,done:false,order:firstOrder(listId),notes:[],history:[],priority:'normal',color:COLORS[0],dueAt,remindAt:'',remindedAt:''};db.tasks.push(t);db.orderAll.unshift(t.id);db.selectedTask=t.id;$('#taskName').value='';
   // 新規追加後は必ず自由順・フィルター解除で先頭に表示する
   $('#sortMode').value='manual';$('#priorityFilter').value='all';$('#search').value='';
   document.body.classList.remove('mobile-detail-open');
